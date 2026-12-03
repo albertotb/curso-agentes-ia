@@ -22,6 +22,7 @@ Materials for sessions 5 and 6 of the AI block: what an agent is and how it work
 |---|---|---|
 | 5 · Thursday | **Tools and agents**: tool calling, the agent loop, good tools, security, MCP, frameworks | [Open slides](slides/sesion5/sesion5.html) |
 | 5 · Friday | **Retrieval-augmented generation**: keyword and semantic search, embeddings, chunking, answers with citations | [Open slides](slides/sesion5/sesion5_rag.html) |
+| 6 | **Guided agent construction**: the group project, seven project ideas with public data, building with a coding agent, good practices | [Open slides](slides/sesion6/sesion6.html) |
 
 Press `F` for full screen and `Esc` for the slide overview.
 
@@ -39,4 +40,4 @@ The notebooks need an OpenAI or Gemini API key: see [API keys](https://github.co
 
 ## Session 6
 
-Group project: each group builds an agent for a banking or regulatory use case and presents it to a panel. Materials will be published here.
+Group project: each group builds an agent for a use case of its choice and presents it. See the session 6 slides above for project ideas and how to get started.
