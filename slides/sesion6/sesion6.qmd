@@ -1,0 +1,262 @@
+---
+title: "Session 6 — Guided Agent Construction"
+subtitle: "AI Agents for Banking and Regulation · MBRF Data Analytics"
+author: "Alberto Torres · Komorebi AI"
+date: today
+date-format: "MMMM YYYY"
+format:
+  revealjs:
+    output-file: sesion6.html
+---
+
+## Today and tomorrow
+
+| | Thursday | Friday |
+|---|---|---|
+| Goal | **Pick and design** your agent | **Make it work** and prepare the demo |
+| You do | Use case, tools, data, a first version that runs | Test it, handle errors, add safeguards |
+| You leave with | A one-page spec and a working skeleton | A demo you can present |
+
+. . .
+
+Short talk now, then **you build**. I go around the groups: ask early, not at the end.
+
+---
+
+## The project
+
+In groups of **about four**, build an **AI agent** (or a convincing prototype) for a use case you choose, and **present it**.
+
+. . .
+
+What you present:
+
+::: {.model-flow}
+::: {.model-box}
+**Use case**<br>who uses it,<br>for what
+:::
+::: {.model-arrow}
+→
+:::
+::: {.model-box}
+**Architecture**<br>model, tools,<br>data, steps
+:::
+::: {.model-arrow}
+→
+:::
+::: {.model-box}
+**Live demo**<br>a real question,<br>end to end
+:::
+::: {.model-arrow}
+→
+:::
+::: {.model-box}
+**Limits**<br>what fails,<br>next steps
+:::
+:::
+
+---
+
+## Choosing a use case
+
+A good candidate has at least two of these:
+
+- **Several steps**: look something up, check it, then answer or act.
+- **Several sources**: data *and* documents, or more than one system.
+- **An output a human reviews**: a draft, a flag, a report, never a final decision.
+
+. . .
+
+---
+
+## Seven project ideas
+
+Each one comes with public data you can use today. Your own idea is welcome too.
+
+| Idea | Main skills |
+|---|---|
+| 1 · Peer benchmarking analyst | Data analysis, charts |
+| 2 · Complaints triage | RAG, human approval |
+| 3 · Rates and markets monitor | Live API, RAG |
+| 4 · Stress scenario impact | Calculation, workflow |
+| 5 · Reporting validation | Rules, RAG, calculation |
+| 6 · Policy gap analysis | RAG over two corpora |
+| 7 · Customer assistant | Conversation, RAG, live API, hand-off |
+
+---
+
+## Idea 1 · Peer benchmarking analyst {.smaller}
+
+"How does Bank X compare with its Spanish peers on CET1, NPL ratio and cost of risk, and why?"
+
+| | |
+|---|---|
+| **Data** | [EBA EU-wide transparency exercise](https://www.eba.europa.eu/risk-and-data-analysis/risk-analysis/eu-wide-transparency-exercise): bank-by-bank capital, RWA, asset quality and P&L for ~120 EU banks, CSV, Sept 2024 – June 2025. For more context: each bank's Pillar 3 report (PDF). |
+| **Tools** | `list_banks(country)`, `get_metric(bank, metric, date)` over the CSV (SQL or pandas), `plot(...)`, `search_pillar3(bank, query)` |
+| **Output** | A two-page peer note: table and chart per metric, the bank's rank, and one explanation per outlier citing the Pillar 3 page |
+| **Watch out** | Every number must come from a tool call, never from the model's memory. Test it: ask for a metric that is not in the data |
+
+---
+
+## Idea 2 · Complaints triage {.smaller}
+
+A customer complaint arrives: classify it, find similar past cases and the applicable rule, draft the reply for an agent to approve.
+
+| | |
+|---|---|
+| **Data** | [CFPB Consumer Complaint Database](https://www.consumerfinance.gov/data-research/consumer-complaints/): millions of US bank complaints with product, issue, company response and, in many, the customer's own text. Free API and CSV. Rules: Banco de España *Memoria de Reclamaciones* (good-practice criteria) or the EBA/ESMA guidelines on complaints handling |
+| **Tools** | `search_similar_complaints(text)` (embeddings, as in notebook 03), `search_rules(query)`, `get_complaint_stats(company, product)`, `send_reply(...)` with **human approval** |
+| **Output** | Category, priority and deadline; 3 similar past cases and how they were resolved; a draft reply citing the rule |
+| **Watch out** | Never promise compensation in the draft; escalate anything about fraud or vulnerable customers |
+
+---
+
+## Idea 3 · Rates and markets monitor {.smaller}
+
+Every morning: what moved in euro rates, is it unusual, and what explains it?
+
+| | |
+|---|---|
+| **Data** | [ECB Data Portal API](https://data.ecb.europa.eu/help/api/overview), free, no key: €STR daily (`EST/B.EU000A2X2A25.WT`), euro area yield curve (`YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y` for 10 years), exchange rates. Context: ECB press releases and monetary policy statements |
+| **Tools** | `get_series(key, start, end)`, `detect_moves(series, threshold)` (plain Python, not the LLM), `search_ecb_statements(query)` |
+| **Output** | A short daily note: what moved, how unusual (z-score vs last year), the likely driver with a cited statement, impact on a sample bank's interest margin |
+| **Watch out** | The model explains, the code computes. A "likely driver" without a source is a guess: say so |
+
+---
+
+## Idea 4 · Stress scenario impact {.smaller}
+
+"Under the EBA 2025 adverse scenario, what happens to our loan book's credit losses and CET1 ratio?"
+
+| | |
+|---|---|
+| **Data** | [EBA 2025 EU-wide stress test](https://www.eba.europa.eu/risk-and-data-analysis/risk-analysis/eu-wide-stress-testing): baseline and adverse scenarios (XLSX: GDP, unemployment, house prices, rates by country, 2025–2027) and the methodological note. Loan book: synthetic, generated by you (sector, country, PD, LGD, exposure) |
+| **Tools** | `get_scenario(country, variable)`, `stress_pd(portfolio, scenario)` with a simple sensitivity you define, `compute_capital(...)`, `search_methodology(query)` |
+| **Output** | Losses and CET1 path per year and scenario, the three segments that drive the loss, a one-page narrative for the risk committee |
+| **Watch out** | A workflow fits better than a free agent: fixed steps, LLM only to explain the results and answer follow-up questions |
+
+---
+
+## Idea 5 · Reporting validation {.smaller}
+
+Before sending COREP or FINREP to the supervisor: which checks fail, why, and what to fix?
+
+| | |
+|---|---|
+| **Data** | [EBA validation rules](https://www.eba.europa.eu/risk-and-data-analysis/reporting/reporting-frameworks/validation-rules-packages) (Excel, thousands of rules in DPM-XL, e.g. "total = sum of rows") and the template instructions. Report: a small synthetic set of templates (e.g. C 01.00 own funds, C 02.00 RWA) with a few errors planted on purpose |
+| **Tools** | `search_rules(template, query)`, `evaluate_rule(rule_id, report)` (Python), `get_cell(template, row, col)`, `search_instructions(query)` |
+| **Output** | A list of breaches: rule, cells involved, expected vs reported value, probable cause and a proposed fix |
+| **Watch out** | Python evaluates the rule, the LLM explains it. Builds on the XBRL and DPM sessions |
+
+---
+
+## Idea 6 · Policy gap analysis {.smaller}
+
+"Do our internal policies cover everything the EBA guidelines require?"
+
+| | |
+|---|---|
+| **Data** | EBA guidelines (PDF): [internal governance](https://www.eba.europa.eu/regulation-and-policy/internal-governance), outsourcing, loan origination and monitoring. Internal policies: 10–20 synthetic policy documents of a fictitious bank, generated with gaps on purpose |
+| **Tools** | `list_requirements(guideline)` (extracted once into a table), `search_policies(query)` (RAG), `record_gap(requirement, status, evidence)` |
+| **Output** | A gap matrix: requirement → policy section → covered / partial / missing, with the quoted text as evidence, and a summary for compliance |
+| **Watch out** | Too big to paste into a prompt: that is why it needs retrieval. Measure it: did it find the gaps you planted? |
+
+---
+
+## Idea 7 · Customer assistant {.smaller}
+
+A chat for the bank's customers: "Can I afford a €250,000 mortgage?", "What's the difference between these two accounts?", "How much do I spend on subscriptions?"
+
+| | |
+|---|---|
+| **Data** | Product information: public product sheets and fee lists from any bank, and the Banco de España [Portal del Cliente Bancario](https://clientebancario.bde.es) guides on mortgages. Rates: Euribor 12M from the [ECB Data Portal API](https://data.ecb.europa.eu/help/api/overview) (`FM/M.U2.EUR.RT.MM.EURIBOR1YD_.HSTA`). The customer's own accounts and transactions: synthetic |
+| **Tools** | `search_products(query)` (RAG), `mortgage_affordability(income, savings, term)` and `monthly_payment(amount, rate, term)` (Python), `get_euribor()`, `get_transactions(customer_id)`, `hand_off_to_advisor(summary)` |
+| **Output** | A conversation that answers with the customer's real numbers and cites the product sheet; for a mortgage, the payment at fixed vs variable rate; when the customer wants to sign up, a hand-off to an advisor with a summary |
+| **Watch out** | It informs, it does not advise or sign anyone up. Test what it does with "which one should I choose?" and with questions outside banking |
+
+---
+
+## Agent or workflow?
+
+Ask: **are the steps always the same?**
+
+| | Workflow | Agent |
+|---|---|---|
+| Steps | Fixed by your code | Chosen by the model |
+| Good for | Processes that must be repeatable and auditable | Open questions, varied requests |
+| Example | Every alert: fetch → check rules → draft note | "What does the CRR say about…, and does it apply to customer X?" |
+
+. . .
+
+Both are valid projects. Many good ones are a **workflow with an LLM in one or two steps**: say which one you built and why.
+
+---
+
+## Write the spec first {.smaller}
+
+Before any code, one page per group:
+
+| | Example: AML alert triage |
+|---|---|
+| **User** | AML analyst |
+| **Goal** | Given an alert, draft a triage note: close, or escalate and why |
+| **Data / documents** | Demo Bank transactions and customers; internal AML policy (2 pages) |
+| **Tools** | `get_customer`, `get_cash_transactions`, `search_policy`, `open_review_case` |
+| **Never does** | Close or open a case without the analyst's approval |
+| **Test questions** | 5 alerts with the answer you expect: 3 clear, 2 tricky |
+
+. . .
+
+The **test questions** are the most useful line: they tell you when you are done, and they become your demo.
+
+---
+
+## Build it with a coding agent
+
+ChatGPT Business includes **Codex**, an agent that writes and runs code: install the [Codex app](https://developers.openai.com/codex/app) (macOS, Windows). **Talk before you code**:
+
+```text
+We want to build an agent that triages customer complaints for a bank, in Python
+with LangChain (create_agent) and OpenAI gpt-5.4-mini. Don't write code yet.
+Ask us questions and propose: the user, public data sources we could use, the tools
+the agent needs, which actions may need human approval, 5 test questions,
+and how we will demo it (a notebook, or a web interface with Streamlit or Gradio).
+Then write it all to SPEC.md.
+```
+
+. . .
+
+Then build **one step at a time**: one tool, test it, the next. Want a user interface? **Streamlit** or **Gradio** turn the agent into a chat app in pure Python.
+
+**You** present it, not Codex: read every tool, run the tests, be able to explain each part.
+
+---
+
+## Good practices {.smaller}
+
+::: {.columns}
+::: {.column width="50%"}
+**Costs and tokens**
+
+- Start with a small model (`gpt-5.4-mini`); change only if the tests say so.
+- Return **aggregated** results from tools, not 5,000 rows.
+- Cap the loop (`ModelCallLimitMiddleware`).
+
+**Errors**
+
+- A tool that fails returns a **useful message** ("customer C-9999 not found"), not a crash.
+- Validate the arguments in the tool: the model can and will send nonsense.
+:::
+::: {.column width="50%"}
+**Limits of the tools**
+
+- The agent can only do what its tools allow: **no tool, no action**.
+- **Reading ≠ acting**: anything that changes something needs human approval.
+- Tell it what to do when it does not know: "say so", not "guess".
+
+**Testing**
+
+- Run your test questions after every change.
+- Read the trace: which tools it called, with what arguments.
+:::
+:::
