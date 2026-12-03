@@ -240,7 +240,7 @@ Then build **one step at a time**: one tool, test it, the next. Want a user inte
 
 - Start with a small model (`gpt-5.4-mini`); change only if the tests say so.
 - Return **aggregated** results from tools, not 5,000 rows.
-- Cap the loop (`ModelCallLimitMiddleware`).
+- Cap the number of steps (in `create_agent`: `ModelCallLimitMiddleware`).
 
 **Errors**
 
